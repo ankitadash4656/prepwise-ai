@@ -3,7 +3,8 @@ import GlassCard from '../components/GlassCard'
 import { DashboardLayout } from '../layout/DashboardLayout'
 import AppFooter from '../components/AppFooter'
 import { useAuth } from '../context/AuthContext'
-import PrimaryButton from '../components/PrimaryButton'
+import PrepHeader from '../components/PrepHeader'
+import AddPrepModal from '../components/AddPrepModal'
 
 type Tab = 'Video' | 'Notes' | 'Questions'
 
@@ -32,6 +33,7 @@ type PrepItem = VideoItem | NoteItem | QuestionItem
 export default function InterviewPreparationPage() {
   const [activeTab, setActiveTab] = useState<Tab>('Video')
   const [searchQuery, setSearchQuery] = useState('')
+  const [isModalOpen, setIsModalOpen] = useState(false)
   const { isAdmin } = useAuth()
 
   // Mock data in state
@@ -62,29 +64,7 @@ export default function InterviewPreparationPage() {
   )
 
   const handleAddItem = () => {
-    const title = prompt(`Enter ${activeTab} Title:`)
-    if (!title) return
-
-    const newItem: any = {
-      id: Date.now(),
-      title,
-    }
-
-    if (activeTab === 'Video') {
-      newItem.duration = '10:00'
-      newItem.thumbnail = '🎥'
-    } else if (activeTab === 'Notes') {
-      newItem.type = 'PDF'
-      newItem.icon = '📝'
-    } else {
-      newItem.difficulty = 'Medium'
-      newItem.icon = '❓'
-    }
-
-    setPrepData(prev => ({
-      ...prev,
-      [activeTab]: [...prev[activeTab], newItem]
-    }))
+    setIsModalOpen(true)
   }
 
   const handleDeleteItem = (id: number, e: React.MouseEvent) => {
@@ -112,34 +92,12 @@ export default function InterviewPreparationPage() {
     <DashboardLayout>
       <section className="space-y-6">
         <GlassCard className="space-y-6 p-6">
-          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <div className="flex-1">
-              <h1 className="text-3xl font-semibold">Interview Preparation</h1>
-              <p className="text-sm text-gray-400">Master your skills with curated videos, notes, and questions.</p>
-            </div>
-            
-            <div className="flex flex-col gap-4 sm:flex-row items-center">
-              <div className="relative w-full md:w-64">
-                <input
-                  type="text"
-                  placeholder={`Search ${activeTab.toLowerCase()}...`}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full rounded-full border border-white/10 bg-white/5 px-10 py-3 text-sm text-white outline-none transition focus:border-[#C7B8FF] focus:ring-2 focus:ring-[#C7B8FF]/35"
-                />
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-sm">🔍</span>
-              </div>
-
-              {isAdmin && (
-                <PrimaryButton 
-                  onClick={handleAddItem}
-                  className="w-full sm:w-auto px-6 whitespace-nowrap"
-                >
-                  + Add {activeTab}
-                </PrimaryButton>
-              )}
-            </div>
-          </div>
+          <PrepHeader
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onAddItem={handleAddItem}
+            isAdmin={isAdmin}
+          />
 
           <div className="flex gap-2 rounded-2xl border border-white/10 bg-white/5 p-1">
             {(['Video', 'Notes', 'Questions'] as Tab[]).map((tab) => (
@@ -147,7 +105,6 @@ export default function InterviewPreparationPage() {
                 key={tab}
                 onClick={() => {
                   setActiveTab(tab)
-                  setSearchQuery('')
                 }}
                 className={`flex-1 rounded-xl py-3 text-sm font-medium transition-all duration-200 ${
                   activeTab === tab
@@ -203,6 +160,12 @@ export default function InterviewPreparationPage() {
         
         <AppFooter />
       </section>
+
+      <AddPrepModal 
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        section={activeTab}
+      />
     </DashboardLayout>
   )
 }

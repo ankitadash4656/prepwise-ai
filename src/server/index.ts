@@ -1,12 +1,18 @@
 import express, { Request, Response, NextFunction } from 'express';
+import 'dotenv/config';
 import cors from 'cors';
 import { body, validationResult } from 'express-validator';
+import adminPrepRoutes from './routes/adminPrep.js';
+import { connectDB } from './config/db.js';
 
 const app = express();
-const port = 4000;
+const port = process.env.PORT || 4000;
 
 app.use(cors());
 app.use(express.json());
+
+// Admin Prep Routes
+app.use('/api/admin', adminPrepRoutes);
 
 // Types
 interface User {

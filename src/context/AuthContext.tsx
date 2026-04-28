@@ -32,10 +32,19 @@ const ADMINS = {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [isAdmin, setIsAdmin] = useState(false)
-  const [adminName, setAdminName] = useState<string | null>(null)
-  const [user, setUser] = useState<User | null>(null)
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    () => window.localStorage.getItem(AUTH_KEY) === 'true'
+  )
+  const [isAdmin, setIsAdmin] = useState(
+    () => window.localStorage.getItem(ADMIN_KEY) === 'true'
+  )
+  const [adminName, setAdminName] = useState<string | null>(
+    () => window.localStorage.getItem(ADMIN_NAME_KEY)
+  )
+  const [user, setUser] = useState<User | null>(() => {
+    const stored = window.localStorage.getItem(USER_KEY)
+    return stored ? (JSON.parse(stored) as User) : null
+  })
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
@@ -110,14 +119,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         window.localStorage.removeItem(AUTH_KEY)
         window.localStorage.removeItem(TOKEN_KEY)
         window.localStorage.removeItem(USER_KEY)
+        window.localStorage.removeItem(ADMIN_KEY)
+        window.localStorage.removeItem(ADMIN_NAME_KEY)
         setUser(null)
         setIsAuthenticated(false)
+        setIsAdmin(false)
+        setAdminName(null)
       },
       adminLogin: (password) => {
         const name = ADMINS[password as keyof typeof ADMINS]
         if (name) {
+          window.localStorage.setItem(AUTH_KEY, 'true')
+          window.localStorage.setItem(TOKEN_KEY, 'prepwise-token-admin')
           window.localStorage.setItem(ADMIN_KEY, 'true')
           window.localStorage.setItem(ADMIN_NAME_KEY, name)
+          setIsAuthenticated(true)
           setIsAdmin(true)
           setAdminName(name)
           return true
@@ -127,8 +143,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       adminLogout: () => {
         window.localStorage.removeItem(ADMIN_KEY)
         window.localStorage.removeItem(ADMIN_NAME_KEY)
+        window.localStorage.removeItem(AUTH_KEY)
+        window.localStorage.removeItem(TOKEN_KEY)
+        window.localStorage.removeItem(USER_KEY)
         setIsAdmin(false)
         setAdminName(null)
+        setIsAuthenticated(false)
+        setUser(null)
       },
     }),
     [isAuthenticated, isAdmin, adminName, loading, user],
